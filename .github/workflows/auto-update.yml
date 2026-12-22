@@ -1,0 +1,187 @@
+# 自动同步上游 Fork + 自动编译：每天检查上游 xiaoyaocz/dart_simple_live，
+# 有新提交就合并到本 Fork 并编译安卓手机/TV/Linux/iOS 发 Release；无更新则跳过。
+# macOS/Windows 按用户要求不编译。合并冲突或依赖大改导致构建失败时 Actions 会报错通知，需人工处理。
+name: auto-update
+on:
+  schedule:
+    - cron: "0 18 * * *"  # UTC 18:00 = 北京时间次日 02:00
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.check.outputs.updated }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: 检查并同步上游
+        id: check
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/xiaoyaocz/dart_simple_live.git
+          git fetch upstream master
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "上游无新提交，跳过"
+            echo "updated=false" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          echo "发现上游新提交，开始合并"
+          if ! git merge --no-commit --no-ff upstream/master; then
+            echo "::error::合并上游冲突，需要人工处理"
+            git merge --abort
+            exit 1
+          fi
+          # 保留我们自己的工作流文件，避免上游工作流覆盖/触发问题
+          git checkout HEAD -- .github/workflows/ 2>/dev/null || true
+          git diff --name-only --diff-filter=A HEAD -- .github/workflows/ | xargs -r git rm -f -q
+          git add -A
+          git commit -m "sync: merge upstream $(git rev-parse --short upstream/master)"
+          git push origin master
+          VERSION=$(grep -m1 '^version:' simple_live_app/pubspec.yaml | sed 's/version: *//;s/+.*//')
+          echo "updated=true" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=build-$VERSION-auto$(date +%Y%m%d%H%M)" >> $GITHUB_OUTPUT
+  android:
+    runs-on: ubuntu-latest
+    needs: sync
+    if: needs.sync.outputs.updated == \'true\'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: 还原签名密钥
+        id: android_keystore
+        uses: timheuer/base64-to-file@v1.2
+        with:
+          fileName: keystore.jks
+          encodedString: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: 生成 key.properties
+        run: |
+          echo "storeFile=${{ steps.android_keystore.outputs.filePath }}" > simple_live_app/android/key.properties
+          echo "storePassword=${{ secrets.KEYSTORE_PASS }}" >> simple_live_app/android/key.properties
+          echo "keyPassword=${{ secrets.KEYSTORE_PASS }}" >> simple_live_app/android/key.properties
+          echo "keyAlias=simplelive" >> simple_live_app/android/key.properties
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+          cache: "gradle"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: 编译 APK（arm64 + armv7 分包）
+        run: |
+          cd simple_live_app
+          flutter pub get
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
+      - name: 发 Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.sync.outputs.tag }}
+          name: Simple Live ${{ needs.sync.outputs.version }}（安卓手机 / TV / Linux / iOS）
+          files: simple_live_app/build/app/outputs/flutter-apk/*.apk
+  tv:
+    runs-on: ubuntu-latest
+    needs: sync
+    if: needs.sync.outputs.updated == \'true\'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: 还原签名密钥
+        id: android_keystore
+        uses: timheuer/base64-to-file@v1.2
+        with:
+          fileName: keystore.jks
+          encodedString: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: 生成 key.properties
+        run: |
+          echo "storeFile=${{ steps.android_keystore.outputs.filePath }}" > simple_live_tv_app/android/key.properties
+          echo "storePassword=${{ secrets.KEYSTORE_PASS }}" >> simple_live_tv_app/android/key.properties
+          echo "keyPassword=${{ secrets.KEYSTORE_PASS }}" >> simple_live_tv_app/android/key.properties
+          echo "keyAlias=simplelive" >> simple_live_tv_app/android/key.properties
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+          cache: "gradle"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: 编译 TV 版 APK
+        run: |
+          cd simple_live_tv_app
+          flutter pub get
+          flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ../simple_live_tv_arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk ../simple_live_tv_armv7.apk
+      - uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.sync.outputs.tag }}
+          name: Simple Live ${{ needs.sync.outputs.version }}（安卓手机 / TV / Linux / iOS）
+          files: |
+            simple_live_tv_arm64.apk
+            simple_live_tv_armv7.apk
+  linux:
+    runs-on: ubuntu-latest
+    needs: sync
+    if: needs.sync.outputs.updated == \'true\'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: 安装 Linux 构建依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libasound2-dev libmpv-dev mpv
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: 编译 Linux 版
+        run: |
+          flutter config --enable-linux-desktop
+          cd simple_live_app
+          flutter pub get
+          flutter build linux --release
+          tar -czf ../simple_live_linux.tar.gz -C build/linux/x64/release/bundle .
+      - uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.sync.outputs.tag }}
+          name: Simple Live ${{ needs.sync.outputs.version }}（安卓手机 / TV / Linux / iOS）
+          files: simple_live_linux.tar.gz
+  ios:
+    runs-on: macos-latest
+    needs: sync
+    if: needs.sync.outputs.updated == \'true\'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: 编译 iOS 版（未签名 IPA，需自签侧载）
+        run: |
+          cd simple_live_app
+          flutter pub get
+          flutter build ios --release --no-codesign
+          mkdir -p build/ios/iphoneos/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/Runner.app
+          cd build/ios/iphoneos
+          zip -q -r $GITHUB_WORKSPACE/simple_live_ios_unsigned.ipa Payload
+      - uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ needs.sync.outputs.tag }}
+          name: Simple Live ${{ needs.sync.outputs.version }}（安卓手机 / TV / Linux / iOS）
+          files: simple_live_ios_unsigned.ipa
