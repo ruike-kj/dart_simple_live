@@ -1,4 +1,4 @@
-# Simple Live 其他平台编译：TV / Windows / Linux / iOS(未签名)
+# Simple Live 其他平台编译：TV / Linux / iOS(未签名)
 # 产物统一上传到已有 Release build-1.11.4-4（与安卓手机版放一起）
 name: build-all
 on:
@@ -47,27 +47,6 @@ jobs:
           files: |
             simple_live_tv_1.6.5_arm64.apk
             simple_live_tv_1.6.5_armv7.apk
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.38.x"
-          cache: true
-      - name: 编译 Windows 版
-        shell: pwsh
-        run: |
-          $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
-          flutter config --enable-windows-desktop
-          cd simple_live_app
-          flutter pub get
-          flutter build windows --release
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ../simple_live_windows_1.11.4.zip
-      - uses: softprops/action-gh-release@v1
-        with:
-          tag_name: build-1.11.4-4
-          files: simple_live_windows_1.11.4.zip
   linux:
     runs-on: ubuntu-latest
     steps:
