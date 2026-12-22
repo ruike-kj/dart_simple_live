@@ -102,3 +102,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/lotties/
+
+dependency_overrides:
+  # 2.4.1+ 迁移到 AGP 9 built-in Kotlin，与本项目 AGP 8.9.1 不兼容（kotlin() 方法不存在），钉回兼容版
+  auto_orientation_v2: 2.3.8
