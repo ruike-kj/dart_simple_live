@@ -1,4 +1,4 @@
-# Simple Live 其他平台编译：TV / Windows / Linux / macOS / iOS(未签名)
+# Simple Live 其他平台编译：TV / Windows / Linux / iOS(未签名)
 # 产物统一上传到已有 Release build-1.11.4-4（与安卓手机版放一起）
 name: build-all
 on:
@@ -58,6 +58,7 @@ jobs:
       - name: 编译 Windows 版
         shell: pwsh
         run: |
+          $env:CL = "/D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS"
           flutter config --enable-windows-desktop
           cd simple_live_app
           flutter pub get
@@ -90,26 +91,6 @@ jobs:
         with:
           tag_name: build-1.11.4-4
           files: simple_live_linux_1.11.4.tar.gz
-  macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.38.x"
-          cache: true
-      - name: 编译 macOS 版
-        run: |
-          flutter config --enable-macos-desktop
-          cd simple_live_app
-          flutter pub get
-          flutter build macos --release
-          cd build/macos/Build/Products/Release
-          ditto -c -k --keepParent "Simple Live.app" $GITHUB_WORKSPACE/simple_live_macos_1.11.4.zip
-      - uses: softprops/action-gh-release@v1
-        with:
-          tag_name: build-1.11.4-4
-          files: simple_live_macos_1.11.4.zip
   ios:
     runs-on: macos-latest
     steps:
