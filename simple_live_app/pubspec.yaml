@@ -104,5 +104,55 @@ flutter:
     - assets/lotties/
 
 dependency_overrides:
-  # 2.4.1+ 迁移到 AGP 9 built-in Kotlin，与本项目 AGP 8.9.1 不兼容（kotlin() 方法不存在），钉回兼容版
+  # 冻结依赖到作者发布 1.11.4 时（2026-01）的版本：此后多个插件迁移到 AGP 9 built-in Kotlin，
+  # 与本项目锁定的 AGP 8.9.1 / Flutter 3.38 不兼容，不冻结会逐个在 kotlin{} 配置块上构建失败。
   auto_orientation_v2: 2.3.8
+  cupertino_icons: 1.0.8
+  remixicon: 1.4.1
+  get: 4.7.3
+  dio: 5.9.0
+  hive_flutter: 1.1.0
+  logger: 2.6.2
+  intl: 0.20.2
+  qr_flutter: 4.1.0
+  dynamic_color: 1.8.1
+  udp: 5.0.3
+  uuid: 4.5.2
+  webdav_client: 1.2.2
+  archive: 4.0.7
+  crypto: 3.0.7
+  flutter_staggered_grid_view: 0.7.0
+  extended_image: 10.0.1
+  flutter_smart_dialog: 4.9.8+9
+  sticky_headers: 0.3.0+2
+  lottie: 3.3.2
+  canvas_danmaku: 0.2.7
+  package_info_plus: 9.0.0
+  device_info_plus: 12.3.0
+  url_launcher: 6.3.2
+  share_plus: 12.0.1
+  path_provider: 2.1.5
+  cross_file: 0.3.5+1
+  permission_handler: 12.0.1
+  image_gallery_saver_plus: 4.0.1
+  screen_brightness: 2.1.7
+  wakelock_plus: 1.4.0
+  file_picker: 10.3.8
+  window_manager: 0.5.1
+  floating: 6.0.0
+  flutter_inappwebview: 6.1.5
+  connectivity_plus: 7.0.0
+  qr_code_scanner_plus: 2.0.14
+  volume_controller: 3.4.1
+  shelf: 1.4.2
+  shelf_router: 1.1.4
+  network_info_plus: 7.0.0
+  signalr_netcore: 1.4.4
+  media_kit: 1.2.6
+  media_kit_video: 2.0.1
+  media_kit_libs_video: 1.0.7
+  web_socket_channel: 3.0.3
+  html_unescape: 2.0.0
+  protobuf: 3.1.0
+  brotli: 0.6.0
+  fixnum: 1.1.1
