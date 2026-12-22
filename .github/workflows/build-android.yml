@@ -6,7 +6,7 @@ on:
   push:
     tags:
       - "v*"
-      - "build-*"
+      - "build-1*"
 permissions:
   contents: write
 jobs:
