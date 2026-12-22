@@ -71,7 +71,7 @@ jobs:
           tag_name: build-1.11.4-4
           files: simple_live_linux_1.11.4.tar.gz
   ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

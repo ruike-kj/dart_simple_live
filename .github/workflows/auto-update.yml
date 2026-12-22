@@ -160,7 +160,7 @@ jobs:
           name: Simple Live ${{ needs.sync.outputs.version }}（安卓手机 / TV / Linux / iOS）
           files: simple_live_linux.tar.gz
   ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     needs: sync
     if: needs.sync.outputs.updated == 'true'
     steps:
