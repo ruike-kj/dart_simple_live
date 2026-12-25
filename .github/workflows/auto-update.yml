@@ -34,9 +34,17 @@ jobs:
           fi
           echo "发现上游新提交，开始合并"
           if ! git merge --no-commit --no-ff upstream/master; then
-            echo "::error::合并上游冲突，需要人工处理"
-            git merge --abort
-            exit 1
+            # 仅 pubspec.lock 冲突时自动保留我们的锁定版本继续；其他冲突才报错
+            CONFLICTS=$(git diff --name-only --diff-filter=U)
+            NONLOCK=$(echo "$CONFLICTS" | grep -v 'pubspec.lock$' || true)
+            if [ -n "$NONLOCK" ]; then
+              echo "::error::合并上游冲突，需要人工处理: $NONLOCK"
+              git merge --abort
+              exit 1
+            fi
+            echo "仅 pubspec.lock 冲突，保留我们的锁定版本: $CONFLICTS"
+            echo "$CONFLICTS" | xargs -r git checkout --ours --
+            echo "$CONFLICTS" | xargs -r git add --
           fi
           # 保留我们自己的工作流文件，避免上游工作流覆盖/触发问题
           git checkout HEAD -- .github/workflows/ 2>/dev/null || true
