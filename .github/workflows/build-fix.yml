@@ -25,8 +25,8 @@ jobs:
           mkdir -p build/ios/iphoneos/Payload
           cp -R build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/Runner.app
           cd build/ios/iphoneos
-          zip -q -r $GITHUB_WORKSPACE/simple_live_ios_1.11.4_unsigned.ipa Payload
+          zip -q -r $GITHUB_WORKSPACE/simple_live_ios_unsigned.ipa Payload
       - uses: softprops/action-gh-release@v1
         with:
-          tag_name: build-1.11.4-4
-          files: simple_live_ios_1.11.4_unsigned.ipa
+          tag_name: build-1.11.7-1
+          files: simple_live_ios_unsigned.ipa
